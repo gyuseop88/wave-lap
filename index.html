@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>파동 가상 실험실</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#08080f;--surface:#10101a;--surface2:#18182a;--border:#252535;--text:#e8e8f0;--accent:#7c6fff;--accent2:#ff6b6b;--accent3:#4ecdc4;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+  header{padding:14px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.015);flex-shrink:0;}
+  .logo{font-family:'Space Mono',monospace;font-size:10px;color:#555577;letter-spacing:2px;text-transform:uppercase;}
+  header h1{font-size:16px;font-weight:900;}
+  .badge{margin-left:auto;background:var(--border);padding:3px 10px;border-radius:20px;font-size:11px;color:#666688;font-family:'Space Mono',monospace;}
+  .tabs{display:flex;border-bottom:1px solid var(--border);padding:0 28px;flex-shrink:0;overflow-x:auto;}
+  .tab{padding:12px 20px;cursor:pointer;font-size:13px;font-weight:700;color:#556;border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap;display:flex;align-items:center;gap:7px;flex-shrink:0;}
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);}
+  .tab .num{font-family:'Space Mono',monospace;font-size:10px;background:var(--border);padding:2px 6px;border-radius:4px;}
+  .tab.active .num{background:var(--accent);color:white;}
+  .panel{display:none;flex:1;flex-direction:column;overflow:hidden;}
+  .panel.active{display:flex;}
+  .section-label{font-family:'Space Mono',monospace;font-size:10px;color:#556;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+  .card{border:1px solid var(--border);border-radius:12px;padding:18px 20px;background:var(--surface);}
+  .card h3{font-size:12px;color:#667;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+  .btn{padding:10px 20px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;transition:all 0.15s;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:white;}
+  .btn.primary:hover{opacity:0.85;}
+  .btn.danger{background:var(--accent2);border-color:var(--accent2);color:white;}
+  .btn.active-toggle{border-color:var(--accent3);color:var(--accent3);background:rgba(78,205,196,0.1);}
+
+  /* 실험1 */
+  #panel0{padding:20px 24px;gap:16px;overflow-y:auto;}
+  .wave-canvas-wrap{border:1px solid var(--border);border-radius:12px;background:#000;overflow:hidden;}
+  canvas#waveCanvas{display:block;width:100%;}
+  .wave-legend{display:flex;gap:16px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:7px;font-size:13px;}
+  .slider-section{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:640px){.slider-section{grid-template-columns:1fr;}}
+  .slider-card{border:1px solid var(--border);border-radius:12px;padding:16px 18px;background:var(--surface);}
+  .slider-card .sc-title{font-size:13px;font-weight:900;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+  .slider-card .sc-desc{font-size:11px;color:#667;margin-bottom:10px;line-height:1.6;}
+  .slider-row{display:flex;align-items:center;gap:10px;}
+  .slider-row input[type=range]{flex:1;height:6px;border-radius:3px;appearance:none;cursor:pointer;outline:none;}
+  .slider-row input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,0.3);}
+  .slider-val{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;min-width:36px;text-align:right;}
+  .range-amp{background:linear-gradient(to right,#111,#ff6b6b);}
+  .range-amp::-webkit-slider-thumb{background:#ff6b6b;}
+  .range-wl{background:linear-gradient(to right,#111,#a29bfe);}
+  .range-wl::-webkit-slider-thumb{background:#a29bfe;}
+  .range-freq{background:linear-gradient(to right,#111,#4ecdc4);}
+  .range-freq::-webkit-slider-thumb{background:#4ecdc4;}
+  .mini-viz{height:44px;border-radius:6px;overflow:hidden;background:#000;margin-top:8px;}
+  canvas.mini-canvas{display:block;width:100%;height:100%;}
+  .wave-btns{display:flex;gap:8px;flex-wrap:wrap;}
+  .concept-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  @media(max-width:500px){.concept-grid{grid-template-columns:repeat(2,1fr);}}
+  .concept-btn{padding:10px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);cursor:pointer;text-align:center;transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;}
+  .concept-btn .cb-name{font-size:13px;font-weight:900;margin-bottom:3px;}
+  .concept-btn .cb-en{font-size:10px;color:#556;font-family:'Space Mono',monospace;}
+  .concept-btn:hover{border-color:rgba(255,255,255,0.3);}
+  .info-box{border:1px solid rgba(124,111,255,0.3);border-radius:12px;padding:14px 18px;background:rgba(124,111,255,0.07);}
+  .info-box .info-title{font-weight:900;font-size:14px;color:var(--accent);margin-bottom:6px;}
+  .info-box p{font-size:13px;line-height:1.9;color:#aab;}
+
+  /* 실험2 */
+  #panel1{flex-direction:row;overflow:hidden;}
+  .sound-sidebar{width:280px;flex-shrink:0;border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;}
+  .sound-main{flex:1;padding:20px 22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;}
+  canvas#soundCanvas{display:block;width:100%;}
+  .range-samp{background:linear-gradient(to right,#111,#ff6b6b);}
+  .range-samp::-webkit-slider-thumb{background:#ff6b6b;}
+  .range-sfreq{background:linear-gradient(to right,#111,#4ecdc4);}
+  .range-sfreq::-webkit-slider-thumb{background:#4ecdc4;}
+  .ctrl-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .ctrl-label{font-size:13px;font-weight:700;min-width:48px;}
+  .ctrl-val{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;min-width:52px;text-align:right;}
+  .ctrl-row input[type=range]{flex:1;height:5px;border-radius:3px;appearance:none;cursor:pointer;outline:none;}
+  .ctrl-row input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;cursor:pointer;}
+  .timbre-btns{display:flex;gap:7px;flex-wrap:wrap;}
+  .timbre-btn{padding:7px 12px;border:1px solid var(--border);background:var(--surface2);color:#aab;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;line-height:1.5;}
+  .timbre-btn.active{border-color:var(--accent3);color:var(--accent3);background:rgba(78,205,196,0.1);}
+  .prop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .prop-card{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface2);text-align:center;}
+  .prop-card .prop-label{font-size:10px;color:#667;font-family:'Space Mono',monospace;text-transform:uppercase;margin-bottom:5px;}
+  .prop-card .prop-val{font-size:17px;font-weight:900;}
+  .prop-card .prop-sub{font-size:11px;color:#667;margin-top:3px;}
+
+  /* 실험3 */
+  #panel2{padding:20px 24px;gap:16px;overflow-y:auto;}
+  .hearing-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+  .freq-card{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);position:relative;transition:all 0.2s;}
+  .freq-card.playing{border-color:var(--accent);box-shadow:0 0 20px rgba(124,111,255,0.2);}
+  .freq-card.heard{border-color:#4ade80;background:rgba(74,222,128,0.06);}
+  .freq-card.not-heard{border-color:#f87171;background:rgba(248,113,113,0.06);}
+  .freq-hz{font-family:'Space Mono',monospace;font-size:19px;font-weight:700;margin-bottom:2px;}
+  .freq-age{font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;display:inline-block;margin-bottom:4px;}
+  .freq-label{font-size:11px;color:#667;margin-bottom:10px;}
+  .freq-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;display:inline-block;margin-bottom:8px;}
+  .status-wait{background:var(--surface2);color:#667;}
+  .status-play{background:rgba(124,111,255,0.2);color:var(--accent);}
+  .status-done{background:rgba(74,222,128,0.15);color:#4ade80;}
+  .answer-btns{display:flex;gap:7px;}
+  .ans-btn{flex:1;padding:7px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-size:12px;font-weight:700;transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;color:var(--text);}
+  .ans-btn:hover{transform:translateY(-1px);}
+  .ans-btn.yes:hover{border-color:#4ade80;color:#4ade80;}
+  .ans-btn.no:hover{border-color:#f87171;color:#f87171;}
+  .ans-btn:disabled{opacity:0.3;cursor:not-allowed;transform:none;}
+  .result-badge{position:absolute;top:12px;right:12px;font-size:18px;}
+  .hearing-summary{border:1px solid var(--border);border-radius:12px;padding:20px;background:var(--surface);display:none;}
+  .hearing-summary.show{display:block;}
+  .summary-title{font-size:16px;font-weight:900;margin-bottom:12px;}
+  .summary-bar-wrap{height:20px;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-bottom:8px;}
+  .summary-bar{height:100%;background:linear-gradient(to right,var(--accent),var(--accent3));border-radius:10px;transition:width 0.5s;}
+  .summary-range{font-size:14px;margin-top:8px;line-height:2;}
+  .summary-range span{font-weight:900;color:var(--accent3);}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">대룡중학교 과학과</div>
+    <h1>파동 가상 실험실</h1>
+  </div>
+  <div class="badge">Ⅲ. 빛과 파동</div>
+</header>
+
+<nav class="tabs">
+  <div class="tab active" onclick="switchTab(0)"><span class="num">실험 1</span> 파동의 전달</div>
+  <div class="tab" onclick="switchTab(1)"><span class="num">실험 2</span> 소리의 특성</div>
+  <div class="tab" onclick="switchTab(2)"><span class="num">실험 3</span> 가청주파수</div>
+</nav>
+
+<!-- ====== 실험 1 ====== -->
+<div class="panel active" id="panel0">
+  <div class="wave-canvas-wrap">
+    <canvas id="waveCanvas" height="260"></canvas>
+  </div>
+
+  <div class="wave-legend">
+    <div class="legend-item"><span style="font-size:18px">🏄</span> 매질 입자 (튜브 탄 아이)</div>
+    <div class="legend-item"><div style="width:28px;height:2px;background:#7c6fff;border-radius:2px"></div> 파동(에너지)</div>
+    <div class="legend-item"><div style="width:28px;height:2px;background:#4ecdc4;border-radius:2px;border-top:1px dashed #4ecdc4"></div> 진동 중심</div>
+  </div>
+
+  <div class="slider-section">
+    <!-- 진폭 슬라이더 -->
+    <div class="slider-card">
+      <div class="sc-title"><span style="color:#ff6b6b">●</span> 진폭 (Amplitude)</div>
+      <div class="sc-desc">파동의 높이 — 클수록 파동이 높아집니다<br>진동 중심에서 마루(또는 골)까지의 거리</div>
+      <div class="slider-row">
+        <input type="range" class="range-amp" id="w-amp" min="20" max="80" value="45" oninput="updateWave()">
+        <span class="slider-val" id="w-amp-val" style="color:#ff6b6b">45</span>
+      </div>
+      <div class="mini-viz"><canvas class="mini-canvas" id="mini-amp" height="44"></canvas></div>
+    </div>
+
+    <!-- 진동수 슬라이더 -->
+    <div class="slider-card">
+      <div class="sc-title"><span style="color:#4ecdc4">●</span> 진동수 (Frequency)</div>
+      <div class="sc-desc">1초 동안 진동하는 횟수 — 진동수↑ 이면 파장↓ (파동이 촘촘해짐)</div>
+      <div class="slider-row">
+        <input type="range" class="range-freq" id="w-freq" min="1" max="10" value="4" step="0.5" oninput="updateWave()">
+        <span class="slider-val" id="w-freq-val" style="color:#4ecdc4">4</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#556">
+        <span>파장 (자동 계산): <b id="w-wl-display" style="color:#a29bfe">200px</b></span>
+        <span style="color:#667">진동수↑ → 파장↓</span>
+      </div>
+      <div class="mini-viz"><canvas class="mini-canvas" id="mini-wl" height="44"></canvas></div>
+    </div>
+
+    <!-- 관찰 포인트 -->
+    <div class="info-box" style="grid-column:1/-1">
+      <div class="info-title">🔬 관찰 포인트</div>
+      <p>
+        <b style="color:#fff">🏄 튜브 탄 아이(매질)</b>는 위아래로만 움직입니다 — 앞으로 이동하지 않아요!<br>
+        파동은 오른쪽으로 이동하지만, <b style="color:var(--accent3)">매질은 제자리에서 진동만</b> 합니다.<br>
+        → 파동은 <b style="color:#f9ca24">에너지</b>를 전달하고, 매질은 이동하지 않는다.
+      </p>
+    </div>
+  </div>
+
+  <div class="wave-btns">
+    <button class="btn primary" id="wavePlayBtn" onclick="toggleWave()">▶ 시작</button>
+    <button class="btn" onclick="resetWave()">↺ 초기화</button>
+    <button class="btn" id="trailBtn" onclick="toggleTrail()">🔄 진동 범위 보기</button>
+  </div>
+
+  <div class="card">
+    <h3>파동의 표현 — 클릭하면 파동에 표시됩니다</h3>
+    <div class="concept-grid">
+      <button class="concept-btn" id="cb-crest" onclick="toggleConcept('crest')">
+        <div class="cb-name" style="color:#ff6b6b">마루</div><div class="cb-en">Crest</div>
+      </button>
+      <button class="concept-btn" id="cb-trough" onclick="toggleConcept('trough')">
+        <div class="cb-name" style="color:#fd79a8">골</div><div class="cb-en">Trough</div>
+      </button>
+      <button class="concept-btn" id="cb-amplitude" onclick="toggleConcept('amplitude')">
+        <div class="cb-name" style="color:#4ecdc4">진폭</div><div class="cb-en">Amplitude</div>
+      </button>
+      <button class="concept-btn" id="cb-wavelength" onclick="toggleConcept('wavelength')">
+        <div class="cb-name" style="color:#a29bfe">파장</div><div class="cb-en">Wavelength</div>
+      </button>
+      <button class="concept-btn" id="cb-period" onclick="toggleConcept('period')">
+        <div class="cb-name" style="color:#f9ca24">주기</div><div class="cb-en">Period</div>
+      </button>
+      <button class="concept-btn" id="cb-frequency" onclick="toggleConcept('frequency')">
+        <div class="cb-name" style="color:#55efc4">진동수</div><div class="cb-en">Frequency</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 실험 2 ====== -->
+<div class="panel" id="panel1">
+  <div class="sound-sidebar">
+    <div>
+      <div class="section-label">진폭 (소리 크기)</div>
+      <div class="ctrl-row">
+        <span class="ctrl-label" style="color:#ff6b6b">크기</span>
+        <input type="range" class="range-samp" id="s-amp" min="1" max="10" value="5" step="0.1" oninput="updateSound()">
+        <span class="ctrl-val" id="s-amp-val" style="color:#ff6b6b">5.0</span>
+      </div>
+      <div style="font-size:11px;color:#556">↑ 클수록 소리가 커집니다 (파형이 높아짐)</div>
+    </div>
+    <div>
+      <div class="section-label">진동수 (소리 높낮이)</div>
+      <div class="ctrl-row">
+        <span class="ctrl-label" style="color:#4ecdc4">높이</span>
+        <input type="range" class="range-sfreq" id="s-freq" min="100" max="2000" value="440" step="10" oninput="updateSound()">
+        <span class="ctrl-val" id="s-freq-val" style="color:#4ecdc4">440 Hz</span>
+      </div>
+      <div style="font-size:11px;color:#556">↑ 클수록 소리가 높아집니다 (파형이 촘촘해짐)</div>
+    </div>
+    <div>
+      <div class="section-label">파형 (음색)</div>
+      <div class="timbre-btns">
+        <button class="timbre-btn active" onclick="setTimbre('sine',this)">사인파<br><span style="font-size:10px;color:#556">부드러운 음</span></button>
+        <button class="timbre-btn" onclick="setTimbre('square',this)">사각파<br><span style="font-size:10px;color:#556">전자음</span></button>
+        <button class="timbre-btn" onclick="setTimbre('sawtooth',this)">톱니파<br><span style="font-size:10px;color:#556">거친 음</span></button>
+        <button class="timbre-btn" onclick="setTimbre('triangle',this)">삼각파<br><span style="font-size:10px;color:#556">부드러운 전자음</span></button>
+      </div>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <button class="btn primary" id="soundBtn" onclick="toggleSound()">🔊 소리 재생</button>
+    </div>
+  </div>
+
+  <div class="sound-main">
+    <div>
+      <div class="section-label">파형 시각화 — 진동수가 높을수록 파형이 촘촘해집니다</div>
+      <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#000">
+        <canvas id="soundCanvas" height="220"></canvas>
+      </div>
+    </div>
+    <div class="prop-grid">
+      <div class="prop-card">
+        <div class="prop-label">진폭</div>
+        <div class="prop-val" id="prop-amp" style="color:#ff6b6b">5.0</div>
+        <div class="prop-sub">소리 크기 ↕</div>
+      </div>
+      <div class="prop-card">
+        <div class="prop-label">진동수</div>
+        <div class="prop-val" id="prop-freq" style="color:#4ecdc4">440 Hz</div>
+        <div class="prop-sub">소리 높낮이 〰</div>
+      </div>
+      <div class="prop-card">
+        <div class="prop-label">파형</div>
+        <div class="prop-val" id="prop-timbre" style="color:#a29bfe;font-size:14px">사인파</div>
+        <div class="prop-sub">음색 🎵</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>소리의 3가지 특성</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div style="padding:12px;border-radius:8px;background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3)">
+          <div style="font-weight:900;color:#ff6b6b;margin-bottom:6px">소리의 세기</div>
+          <div style="font-size:12px;color:#aab;line-height:1.7">진폭↑ → 소리 큼<br>진폭↓ → 소리 작음<br><b style="color:#ff6b6b">파형이 높아짐</b></div>
+        </div>
+        <div style="padding:12px;border-radius:8px;background:rgba(78,205,196,0.1);border:1px solid rgba(78,205,196,0.3)">
+          <div style="font-weight:900;color:#4ecdc4;margin-bottom:6px">소리의 높낮이</div>
+          <div style="font-size:12px;color:#aab;line-height:1.7">진동수↑ → 소리 높음<br>진동수↓ → 소리 낮음<br><b style="color:#4ecdc4">파형이 촘촘해짐</b></div>
+        </div>
+        <div style="padding:12px;border-radius:8px;background:rgba(162,155,254,0.1);border:1px solid rgba(162,155,254,0.3)">
+          <div style="font-weight:900;color:#a29bfe;margin-bottom:6px">음색</div>
+          <div style="font-size:12px;color:#aab;line-height:1.7">파형 모양에 따라<br>달라짐<br><b style="color:#a29bfe">악기마다 다름</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 실험 3 ====== -->
+<div class="panel" id="panel2">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div>
+      <div class="section-label">가청주파수 실험</div>
+      <div style="font-size:13px;color:#aab">각 주파수 소리를 듣고 들렸는지 체크하세요. 소리는 랜덤 횟수(1~5번)로 재생됩니다.</div>
+    </div>
+    <button class="btn" onclick="resetHearing()">↺ 초기화</button>
+  </div>
+  <div class="hearing-grid" id="hearingGrid"></div>
+  <div class="hearing-summary" id="hearingSummary">
+    <div class="summary-title">🎧 나의 가청주파수 결과</div>
+    <div class="summary-bar-wrap"><div class="summary-bar" id="summaryBar" style="width:0%"></div></div>
+    <div class="summary-range" id="summaryRange"></div>
+  </div>
+</div>
+
+<script>
+// ===== 공통 =====
+function switchTab(idx){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  if(idx===1){ setTimeout(drawSoundWave,50); }
+}
+
+// ===== 실험1 =====
+const wCanvas=document.getElementById('waveCanvas');
+const wCtx=wCanvas.getContext('2d');
+let wAnim=null, wPhase=0, wRunning=false;
+let wAmp=45, wFreq=4;
+// 속도 고정값(시각적) — 진동수 × 파장 = 일정
+const W_SPEED = 800; // 시각적 고정 속도 (px 단위)
+function getWl(){ return Math.round(W_SPEED / wFreq); }
+let showTrail=false;
+const concepts={crest:false,trough:false,amplitude:false,wavelength:false,period:false,frequency:false};
+const conceptColors={crest:'#ff6b6b',trough:'#fd79a8',amplitude:'#4ecdc4',wavelength:'#a29bfe',period:'#f9ca24',frequency:'#55efc4'};
+
+function toggleConcept(name){
+  concepts[name]=!concepts[name];
+  const btn=document.getElementById('cb-'+name);
+  if(concepts[name]){
+    btn.style.borderColor=conceptColors[name];
+    btn.style.background=conceptColors[name]+'22';
+    btn.style.borderWidth='2px';
+  } else {
+    btn.style.borderColor=''; btn.style.background=''; btn.style.borderWidth='';
+  }
+  if(!wRunning) drawWave();
+}
+
+function toggleTrail(){
+  showTrail=!showTrail;
+  const btn=document.getElementById('trailBtn');
+  btn.textContent=showTrail?'🔄 진동 범위 숨기기':'🔄 진동 범위 보기';
+  btn.classList.toggle('active-toggle',showTrail);
+  if(!wRunning) drawWave();
+}
+
+function updateWave(){
+  wAmp=+document.getElementById('w-amp').value;
+  wFreq=+document.getElementById('w-freq').value;
+  const wl=getWl();
+  document.getElementById('w-amp-val').textContent=wAmp;
+  document.getElementById('w-freq-val').textContent=wFreq;
+  document.getElementById('w-wl-display').textContent=wl+'px';
+  drawMiniViz();
+  if(!wRunning) drawWave();
+}
+
+function drawMiniViz(){
+  // 진폭 미니
+  {
+    const c=document.getElementById('mini-amp');
+    c.width=c.offsetWidth||300; const ctx=c.getContext('2d');
+    ctx.clearRect(0,0,c.width,44);
+    const cy=22, a=(wAmp/80)*18;
+    ctx.strokeStyle='#555577'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(c.width,cy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle='#7c6fff'; ctx.lineWidth=2; ctx.beginPath();
+    for(let x=0;x<=c.width;x++){
+      const y=cy+a*Math.sin((2*Math.PI/160)*x);
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    // 진폭 화살 (마루→중심, 골→중심)
+    const crestX=40, crestY=cy-a, troughX=40+80, troughY=cy+a;
+    ctx.strokeStyle='#4ecdc4'; ctx.lineWidth=1.5;
+    [[crestX,crestY,cy],[troughX,troughY,cy]].forEach(([x,y1,y2])=>{
+      ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y2); ctx.stroke();
+      // arrowheads
+      ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x-4,y1+(y1<y2?-1:1)*-6); ctx.lineTo(x+4,y1+(y1<y2?-1:1)*-6); ctx.closePath(); ctx.fillStyle='#4ecdc4'; ctx.fill();
+    });
+    ctx.fillStyle='#4ecdc4'; ctx.font='bold 9px Space Mono,monospace';
+    ctx.fillText('A', crestX+6, (cy+crestY)/2+3);
+    ctx.fillText('A', troughX+6, (cy+troughY)/2+3);
+  }
+  // 파장 미니
+  {
+    const c=document.getElementById('mini-wl');
+    c.width=c.offsetWidth||300; const ctx=c.getContext('2d');
+    ctx.clearRect(0,0,c.width,44);
+    const cy=22, a=15;
+    ctx.strokeStyle='#555577'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(c.width,cy); ctx.stroke(); ctx.setLineDash([]);
+    const wl=getWl();
+    ctx.strokeStyle='#7c6fff'; ctx.lineWidth=2; ctx.beginPath();
+    for(let x=0;x<=c.width;x++){
+      const y=cy+a*Math.sin((2*Math.PI/Math.min(wl,c.width*0.9))*x);
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    const wlPx=Math.min(wl,c.width-8);
+    ctx.strokeStyle='rgba(162,155,254,0.8)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(4,cy+a+8); ctx.lineTo(4+wlPx,cy+a+8); ctx.stroke();
+    [4,4+wlPx].forEach(x=>{ctx.beginPath();ctx.moveTo(x,cy+a+4);ctx.lineTo(x,cy+a+12);ctx.stroke();});
+    ctx.fillStyle='#a29bfe'; ctx.font='bold 9px Space Mono,monospace';
+    ctx.fillText('λ='+wl, 6, cy+a+22);
+  }
+}
+
+function drawWave(){
+  const wWl=getWl();
+  const W=wCanvas.offsetWidth||800;
+  wCanvas.width=W;
+  const H=260, cy=H/2;
+  wCtx.clearRect(0,0,W,H);
+
+  // grid
+  wCtx.strokeStyle='rgba(255,255,255,0.03)'; wCtx.lineWidth=1;
+  for(let y=0;y<H;y+=50){wCtx.beginPath();wCtx.moveTo(0,y);wCtx.lineTo(W,y);wCtx.stroke();}
+
+  // center line — 진동 중심 (노란색으로 명확하게)
+  wCtx.strokeStyle='rgba(249,202,36,0.6)'; wCtx.setLineDash([8,5]);
+  wCtx.lineWidth=1.5;
+  wCtx.beginPath();wCtx.moveTo(0,cy);wCtx.lineTo(W,cy);wCtx.stroke();
+  wCtx.setLineDash([]);
+  wCtx.fillStyle='rgba(249,202,36,0.7)'; wCtx.font='bold 11px Space Mono,monospace';
+  wCtx.fillText('진동 중심',6,cy-5);
+
+  // wave
+  wCtx.strokeStyle='rgba(124,111,255,0.7)'; wCtx.lineWidth=2.5;
+  wCtx.beginPath();
+  for(let x=0;x<=W;x++){
+    const y=cy+wAmp*Math.sin((2*Math.PI/wWl)*x-wPhase);
+    x===0?wCtx.moveTo(x,y):wCtx.lineTo(x,y);
+  }
+  wCtx.stroke();
+
+  // ===== 매질 입자: 가운데 1개만 =====
+  const px=W/2;
+  const py=cy+wAmp*Math.sin((2*Math.PI/wWl)*px-wPhase);
+
+  // 진동 범위 표시 (스위치)
+  if(showTrail){
+    const grad=wCtx.createLinearGradient(px,cy-wAmp-10,px,cy+wAmp+10);
+    grad.addColorStop(0,'rgba(255,107,107,0)');
+    grad.addColorStop(0.3,'rgba(255,107,107,0.3)');
+    grad.addColorStop(0.5,'rgba(255,107,107,0.4)');
+    grad.addColorStop(0.7,'rgba(255,107,107,0.3)');
+    grad.addColorStop(1,'rgba(255,107,107,0)');
+    wCtx.strokeStyle=grad; wCtx.lineWidth=12;
+    wCtx.beginPath();wCtx.moveTo(px,cy-wAmp);wCtx.lineTo(px,cy+wAmp);wCtx.stroke();
+    // 위아래 화살표
+    wCtx.fillStyle='rgba(255,255,255,0.7)'; wCtx.font='bold 13px sans-serif';
+    wCtx.fillText('↑',px-7,cy-wAmp-6);
+    wCtx.fillText('↓',px-7,cy+wAmp+18);
+    wCtx.fillStyle='rgba(255,255,255,0.45)'; wCtx.font='11px Noto Sans KR,sans-serif';
+    wCtx.fillText('진동 범위',px+12,cy);
+  }
+
+  // 중심→현재위치 수직선
+  wCtx.strokeStyle='rgba(255,107,107,0.2)'; wCtx.lineWidth=1.5; wCtx.setLineDash([3,3]);
+  wCtx.beginPath();wCtx.moveTo(px,cy);wCtx.lineTo(px,py);wCtx.stroke();
+  wCtx.setLineDash([]);
+
+  // 🏄 이모지
+  wCtx.font=`${Math.max(28,Math.min(38,wAmp))}px sans-serif`;
+  wCtx.textAlign='center';
+  wCtx.fillText('🏄',px,py+4);
+  wCtx.textAlign='left';
+
+  // ===== 개념 표시 =====
+  const k = 2*Math.PI/wWl;
+
+  // 화면 안의 모든 마루/골 x좌표 찾기
+  function allPeaksInView(offset) { // offset: -π/2(마루) or +π/2(골)
+    let base = (wPhase + offset) / k;
+    base = base % wWl;
+    if (base < 0) base += wWl;
+    const positions = [];
+    let x = base;
+    while (x > 0) x -= wWl;
+    x += wWl;
+    while (x < W) { positions.push(x); x += wWl; }
+    return positions;
+  }
+  const crestPositions  = allPeaksInView(-Math.PI/2);
+  const troughPositions = allPeaksInView(+Math.PI/2);
+
+  // 화면 중앙에 가장 가까운 위치 선택 (항상 잘 보이도록)
+  function bestPos(arr) {
+    if(!arr.length) return -1;
+    let best=arr[0], bd=Math.abs(arr[0]-W/2);
+    for(const x of arr) { const d=Math.abs(x-W/2); if(d<bd){bd=d;best=x;} }
+    return best;
+  }
+  const crestX  = bestPos(crestPositions);
+  const crestY  = cy - wAmp;
+  const troughX = bestPos(troughPositions);
+  const troughY = cy + wAmp;
+
+  // ----- 진폭: 마루/골 위치에 연계 -----
+  if(concepts.amplitude){
+    // 마루 위치에: 중심→마루 화살표
+    if(crestX >= 0){
+      wCtx.strokeStyle='rgba(249,202,36,0.9)'; wCtx.lineWidth=2;
+      wCtx.beginPath(); wCtx.moveTo(crestX-10,cy); wCtx.lineTo(crestX+10,cy); wCtx.stroke();
+      drawArrow(wCtx, crestX, cy-3, crestX, crestY+3, '#4ecdc4');
+      wCtx.fillStyle='#4ecdc4'; wCtx.font='bold 12px Noto Sans KR,sans-serif'; wCtx.textAlign='left';
+      wCtx.fillText('진폭(A)', crestX+12, (cy+crestY)/2+4);
+    }
+    // 골 위치에: 중심→골 화살표
+    if(troughX >= 0){
+      wCtx.strokeStyle='rgba(249,202,36,0.9)'; wCtx.lineWidth=2;
+      wCtx.beginPath(); wCtx.moveTo(troughX-10,cy); wCtx.lineTo(troughX+10,cy); wCtx.stroke();
+      drawArrow(wCtx, troughX, cy+3, troughX, troughY-3, '#4ecdc4');
+      wCtx.fillStyle='#4ecdc4'; wCtx.font='bold 12px Noto Sans KR,sans-serif'; wCtx.textAlign='left';
+      wCtx.fillText('진폭(A)', troughX+12, (cy+troughY)/2+4);
+    }
+  }
+
+  // ----- 마루 라벨 -----
+  if(concepts.crest && crestX >= 0){
+    wCtx.beginPath(); wCtx.arc(crestX, crestY, 11, 0, Math.PI*2);
+    wCtx.fillStyle='rgba(255,107,107,0.25)'; wCtx.fill();
+    wCtx.strokeStyle='#ff6b6b'; wCtx.lineWidth=2.5; wCtx.stroke();
+    const ly=crestY-40;
+    wCtx.fillStyle='rgba(255,107,107,0.92)';
+    roundRect(wCtx, crestX-22, ly, 44, 22, 5);
+    wCtx.fillStyle='#fff'; wCtx.font='bold 12px Noto Sans KR,sans-serif'; wCtx.textAlign='center';
+    wCtx.fillText('마루', crestX, ly+15); wCtx.textAlign='left';
+    wCtx.strokeStyle='rgba(255,107,107,0.5)'; wCtx.lineWidth=1.5;
+    wCtx.beginPath(); wCtx.moveTo(crestX, ly+22); wCtx.lineTo(crestX, crestY-11); wCtx.stroke();
+  }
+
+  // ----- 골 라벨 -----
+  if(concepts.trough && troughX >= 0){
+    wCtx.beginPath(); wCtx.arc(troughX, troughY, 11, 0, Math.PI*2);
+    wCtx.fillStyle='rgba(253,121,168,0.25)'; wCtx.fill();
+    wCtx.strokeStyle='#fd79a8'; wCtx.lineWidth=2.5; wCtx.stroke();
+    const ly=troughY+18;
+    wCtx.fillStyle='rgba(253,121,168,0.92)';
+    roundRect(wCtx, troughX-16, ly, 32, 22, 5);
+    wCtx.fillStyle='#fff'; wCtx.font='bold 12px Noto Sans KR,sans-serif'; wCtx.textAlign='center';
+    wCtx.fillText('골', troughX, ly+15); wCtx.textAlign='left';
+    wCtx.strokeStyle='rgba(253,121,168,0.5)'; wCtx.lineWidth=1.5;
+    wCtx.beginPath(); wCtx.moveTo(troughX, troughY+11); wCtx.lineTo(troughX, ly); wCtx.stroke();
+  }
+
+  // ----- 파장 — 마루~다음 마루 -----
+  if(concepts.wavelength && crestPositions.length >= 2){
+    // 가장 왼쪽에서 완전히 보이는 한 쌍
+    let x1=-1, x2=-1;
+    for(let i=0; i<crestPositions.length-1; i++){
+      if(crestPositions[i]>=10 && crestPositions[i+1]<=W-10){
+        x1=crestPositions[i]; x2=crestPositions[i+1]; break;
+      }
+    }
+    if(x1>=0 && x2>x1){
+      const bracketY = cy + wAmp + 32;
+      wCtx.strokeStyle='#a29bfe'; wCtx.lineWidth=2;
+      wCtx.beginPath(); wCtx.moveTo(x1, bracketY); wCtx.lineTo(x2, bracketY); wCtx.stroke();
+      [x1, x2].forEach(x=>{
+        wCtx.beginPath(); wCtx.moveTo(x, bracketY-6); wCtx.lineTo(x, bracketY+6); wCtx.stroke();
+      });
+      wCtx.fillStyle='rgba(162,155,254,0.92)'; wCtx.font='bold 13px Noto Sans KR,sans-serif'; wCtx.textAlign='center';
+      wCtx.fillText('파장 (λ)', (x1+x2)/2, bracketY+20); wCtx.textAlign='left';
+    }
+  }
+
+  // 파장이 1개만 보일 때 — 한쪽만이라도 표시
+  if(concepts.wavelength && crestPositions.length === 1){
+    const x1 = crestPositions[0];
+    const x2 = x1 + wWl;
+    const bracketY = cy + wAmp + 32;
+    wCtx.strokeStyle='#a29bfe'; wCtx.lineWidth=2;
+    wCtx.beginPath(); wCtx.moveTo(Math.max(x1,0), bracketY); wCtx.lineTo(Math.min(x2,W), bracketY); wCtx.stroke();
+  }
+
+  // 주기/진동수 — 우측 상단 고정 패널
+  if(concepts.period||concepts.frequency){
+    const bh=(concepts.period&&concepts.frequency)?56:32;
+    wCtx.fillStyle='rgba(0,0,0,0.7)';
+    roundRect(wCtx, W-196, 8, 188, bh, 8);
+    if(concepts.period){
+      wCtx.fillStyle='#f9ca24'; wCtx.font='bold 12px Noto Sans KR,sans-serif';
+      wCtx.fillText('주기(T): 1번 진동 걸리는 시간', W-190, 28);
+    }
+    if(concepts.frequency){
+      wCtx.fillStyle='#55efc4'; wCtx.font='bold 12px Noto Sans KR,sans-serif';
+      wCtx.fillText('진동수(f) = 1/T  (단위: Hz)', W-190, concepts.period?52:28);
+    }
+  }
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawArrow(ctx,x1,y1,x2,y2,color){
+  ctx.strokeStyle=color; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const angle=Math.atan2(y2-y1,x2-x1);
+  ctx.fillStyle=color;
+  // tip at y1
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x1-6*Math.cos(angle-0.4),y1-6*Math.sin(angle-0.4));
+  ctx.lineTo(x1-6*Math.cos(angle+0.4),y1-6*Math.sin(angle+0.4));
+  ctx.closePath(); ctx.fill();
+  // tip at y2
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2+6*Math.cos(angle-0.4+Math.PI),y2+6*Math.sin(angle-0.4+Math.PI));
+  ctx.lineTo(x2+6*Math.cos(angle+0.4+Math.PI),y2+6*Math.sin(angle+0.4+Math.PI));
+  ctx.closePath(); ctx.fill();
+}
+
+function animateWave(){
+  // v = fλ = 일정. 파장이 짧아져도 속도는 동일하게!
+  // 위상 변화율 = v × 2π/λ = 일정한 시각적 속도 / λ × 2π
+  const VISUAL_SPEED = 2.0; // px per frame (고정 속도)
+  const wWl = getWl();
+  wPhase += VISUAL_SPEED * (2*Math.PI / wWl);
+  drawWave();
+  wAnim=requestAnimationFrame(animateWave);
+}
+
+function toggleWave(){
+  if(wRunning){ cancelAnimationFrame(wAnim); wRunning=false; document.getElementById('wavePlayBtn').textContent='▶ 시작'; }
+  else { wRunning=true; document.getElementById('wavePlayBtn').textContent='⏸ 일시정지'; animateWave(); }
+}
+function resetWave(){ cancelAnimationFrame(wAnim); wRunning=false; wPhase=0; document.getElementById('wavePlayBtn').textContent='▶ 시작'; drawWave(); }
+
+window.addEventListener('resize',()=>{ drawWave(); drawMiniViz(); if(document.getElementById('panel1').classList.contains('active')) drawSoundWave(); });
+drawWave(); drawMiniViz();
+
+// ===== 실험2 =====
+let audioCtx2=null, oscillator=null, gainNode=null, soundRunning=false, currentTimbre='sine';
+const sCanvas=document.getElementById('soundCanvas');
+const sCtx=sCanvas.getContext('2d');
+const TIMBRE_NAMES={sine:'사인파',square:'사각파',sawtooth:'톱니파',triangle:'삼각파'};
+
+function getAudioCtx(){ if(!audioCtx2) audioCtx2=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx2; }
+
+function setTimbre(t,el){
+  currentTimbre=t;
+  document.querySelectorAll('.timbre-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('prop-timbre').textContent=TIMBRE_NAMES[t];
+  if(oscillator) oscillator.type=t;
+  drawSoundWave();
+}
+
+function updateSound(){
+  const amp=+document.getElementById('s-amp').value;
+  const freq=+document.getElementById('s-freq').value;
+  document.getElementById('s-amp-val').textContent=amp.toFixed(1);
+  document.getElementById('s-freq-val').textContent=freq+' Hz';
+  document.getElementById('prop-amp').textContent=amp.toFixed(1);
+  document.getElementById('prop-freq').textContent=freq+' Hz';
+  if(gainNode) gainNode.gain.value=amp/20;
+  if(oscillator) oscillator.frequency.value=freq;
+  drawSoundWave();
+}
+
+function toggleSound(){
+  const btn=document.getElementById('soundBtn');
+  if(soundRunning){
+    if(oscillator){oscillator.stop();oscillator=null;}
+    soundRunning=false; btn.textContent='🔊 소리 재생'; btn.classList.remove('danger');
+  } else {
+    const ctx=getAudioCtx();
+    gainNode=ctx.createGain(); gainNode.gain.value=+document.getElementById('s-amp').value/20;
+    oscillator=ctx.createOscillator(); oscillator.type=currentTimbre;
+    oscillator.frequency.value=+document.getElementById('s-freq').value;
+    oscillator.connect(gainNode); gainNode.connect(ctx.destination); oscillator.start();
+    soundRunning=true; btn.textContent='⏹ 정지'; btn.classList.add('danger');
+  }
+}
+
+function drawSoundWave(){
+  const W=sCanvas.offsetWidth||600;
+  sCanvas.width=W;
+  const H=220, cy=H/2;
+  sCtx.clearRect(0,0,W,H);
+
+  const amp=+document.getElementById('s-amp').value;
+  const freq=+document.getElementById('s-freq').value;
+
+  // 진동수에 따라 표시 사이클 수 변화 — 핵심 수정!
+  // 낮은 진동수 = 파동 적게(넓게), 높은 진동수 = 파동 많게(촘촘하게)
+  const minFreq=100, maxFreq=2000;
+  const minCycles=1.5, maxCycles=12;
+  const cycles=minCycles+(freq-minFreq)/(maxFreq-minFreq)*(maxCycles-minCycles);
+  const period=W/cycles;
+
+  const visualAmp=(amp/10)*(H/2-24);
+
+  // grid
+  sCtx.strokeStyle='rgba(255,255,255,0.04)'; sCtx.lineWidth=1;
+  for(let y=0;y<=H;y+=H/4){sCtx.beginPath();sCtx.moveTo(0,y);sCtx.lineTo(W,y);sCtx.stroke();}
+
+  // center line
+  sCtx.strokeStyle='rgba(78,205,196,0.25)'; sCtx.setLineDash([4,4]);
+  sCtx.beginPath();sCtx.moveTo(0,cy);sCtx.lineTo(W,cy);sCtx.stroke(); sCtx.setLineDash([]);
+
+  // wave
+  const colors={sine:'#ff6b6b',square:'#a29bfe',sawtooth:'#fd79a8',triangle:'#4ecdc4'};
+  sCtx.strokeStyle=colors[currentTimbre]; sCtx.lineWidth=2.5; sCtx.beginPath();
+  for(let x=0;x<=W;x++){
+    const t=x/period; let y;
+    if(currentTimbre==='sine') y=cy-visualAmp*Math.sin(2*Math.PI*t);
+    else if(currentTimbre==='square') y=cy-visualAmp*Math.sign(Math.sin(2*Math.PI*t));
+    else if(currentTimbre==='sawtooth') y=cy-visualAmp*(2*(t%1)-1);
+    else{const p=t%1;y=cy-visualAmp*(p<0.25?4*p:p<0.75?2-4*p:4*p-4);}
+    x===0?sCtx.moveTo(x,y):sCtx.lineTo(x,y);
+  }
+  sCtx.stroke();
+
+  // 진동수/진폭 레이블
+  sCtx.fillStyle='rgba(0,0,0,0.6)'; sCtx.fillRect(8,8,200,46);
+  sCtx.fillStyle='#ff6b6b'; sCtx.font='bold 12px Space Mono,monospace';
+  sCtx.fillText('진폭 : '+amp.toFixed(1)+' → 파형 높이', 14, 26);
+  sCtx.fillStyle='#4ecdc4';
+  sCtx.fillText('진동수: '+freq+'Hz → 파형 촘촘함', 14, 46);
+}
+drawSoundWave();
+
+// ===== 실험3 =====
+const AGE_HEARING=[
+  {label:'신생아~1세', maxHz:20000,color:'#ff6b6b'},
+  {label:'1~5세',      maxHz:20000,color:'#fd79a8'},
+  {label:'5~10세',     maxHz:18000,color:'#f9ca24'},
+  {label:'10~15세',    maxHz:17000,color:'#55efc4'},
+  {label:'15~20세',    maxHz:16000,color:'#4ecdc4'},
+  {label:'20~30세',    maxHz:14000,color:'#74b9ff'},
+  {label:'30~40세',    maxHz:12000,color:'#a29bfe'},
+  {label:'40~50세',    maxHz:10000,color:'#b2bec3'},
+  {label:'50~60세',    maxHz:8000, color:'#636e72'},
+  {label:'60~70세',    maxHz:6000, color:'#525a5e'},
+  {label:'70~80세',    maxHz:4000, color:'#3d4244'},
+  {label:'80세 이상',  maxHz:2000, color:'#888'},
+];
+
+function getAgeBadge(hz){
+  let last=null;
+  for(let i=AGE_HEARING.length-1;i>=0;i--){ if(hz<=AGE_HEARING[i].maxHz){last=AGE_HEARING[i];break;} }
+  return last;
+}
+
+const FREQ_LIST=[
+  {hz:100,label:'저주파'},{hz:500,label:'저주파'},
+  {hz:1000,label:'중간음'},{hz:2000,label:'중간-고음'},
+  {hz:4000,label:'고음'},{hz:8000,label:'고음'},
+  {hz:12000,label:'초고음'},{hz:16000,label:'매우 높은 음'},
+  {hz:18000,label:'초음파 근접'},{hz:20000,label:'가청 상한'},
+];
+
+let hearingState={};
+
+function buildHearingGrid(){
+  const grid=document.getElementById('hearingGrid'); grid.innerHTML='';
+  FREQ_LIST.forEach(f=>{
+    hearingState[f.hz]={played:false,count:0,heard:null};
+    const a=getAgeBadge(f.hz);
+    const ageLabel=a?`~${a.label}까지`:'전 연령';
+    const ageColor=a?a.color:'#55efc4';
+    const card=document.createElement('div');
+    card.className='freq-card'; card.id='fc-'+f.hz;
+    card.innerHTML=`
+      <div class="result-badge" id="rb-${f.hz}"></div>
+      <div class="freq-hz">${f.hz>=1000?(f.hz/1000)+'kHz':f.hz+'Hz'}</div>
+      <div class="freq-age" style="background:${ageColor}22;color:${ageColor};border:1px solid ${ageColor}55">${ageLabel}</div>
+      <div class="freq-label">${f.label}</div>
+      <div class="freq-status status-wait" id="fs-${f.hz}">대기 중</div>
+      <button class="btn primary" onclick="playFreq(${f.hz})" id="pb-${f.hz}" style="width:100%;margin-bottom:8px;font-size:12px;padding:8px">▶ 소리 재생</button>
+      <div class="answer-btns">
+        <button class="ans-btn yes" onclick="answerFreq(${f.hz},true)"  id="ab-yes-${f.hz}" disabled>✅ 들렸어요</button>
+        <button class="ans-btn no"  onclick="answerFreq(${f.hz},false)" id="ab-no-${f.hz}"  disabled>❌ 못 들었어요</button>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function playFreq(hz){
+  const ctx=getAudioCtx();
+  const count=Math.floor(Math.random()*5)+1;
+  hearingState[hz].count=count;
+  document.getElementById('fs-'+hz).textContent=`재생 중... (${count}번)`;
+  document.getElementById('fs-'+hz).className='freq-status status-play';
+  document.getElementById('pb-'+hz).disabled=true;
+  document.getElementById('fc-'+hz).classList.add('playing');
+  let played=0;
+  function beep(){
+    if(played>=count){
+      document.getElementById('fs-'+hz).textContent=`${count}번 재생됨 — 들으셨나요?`;
+      document.getElementById('ab-yes-'+hz).disabled=false;
+      document.getElementById('ab-no-'+hz).disabled=false;
+      document.getElementById('fc-'+hz).classList.remove('playing');
+      hearingState[hz].played=true; return;
+    }
+    const osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.frequency.value=hz; osc.type='sine';
+    g.gain.setValueAtTime(0,ctx.currentTime);
+    g.gain.linearRampToValueAtTime(0.4,ctx.currentTime+0.02);
+    g.gain.linearRampToValueAtTime(0,ctx.currentTime+0.25);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime+0.3);
+    played++; setTimeout(beep,420);
+  }
+  beep();
+}
+
+function answerFreq(hz,heard){
+  hearingState[hz].heard=heard;
+  document.getElementById('ab-yes-'+hz).disabled=true;
+  document.getElementById('ab-no-'+hz).disabled=true;
+  document.getElementById('pb-'+hz).disabled=false;
+  const card=document.getElementById('fc-'+hz);
+  card.classList.remove('playing');
+  card.classList.add(heard?'heard':'not-heard');
+  document.getElementById('rb-'+hz).textContent=heard?'✅':'❌';
+  document.getElementById('fs-'+hz).textContent=heard?'들렸어요!':'못 들었어요';
+  document.getElementById('fs-'+hz).className='freq-status '+(heard?'status-done':'status-wait');
+  updateHearingSummary();
+}
+
+function updateHearingSummary(){
+  const answered=FREQ_LIST.filter(f=>hearingState[f.hz].heard!==null);
+  if(!answered.length) return;
+  const heard=FREQ_LIST.filter(f=>hearingState[f.hz].heard===true);
+  const pct=(heard.length/FREQ_LIST.length*100).toFixed(0);
+  document.getElementById('hearingSummary').classList.add('show');
+  document.getElementById('summaryBar').style.width=pct+'%';
+  if(!heard.length){ document.getElementById('summaryRange').innerHTML='아직 들린 소리가 없어요.'; return; }
+  const maxHz=Math.max(...heard.map(f=>f.hz));
+  const minHz=Math.min(...heard.map(f=>f.hz));
+  const matchedAges=AGE_HEARING.filter(a=>maxHz<=a.maxHz).map(a=>a.label);
+  const ageStr=matchedAges.length?matchedAges.join(', '):'80세 이상 수준';
+  document.getElementById('summaryRange').innerHTML=
+    `들린 주파수 범위: <span>${minHz>=1000?minHz/1000+'kHz':minHz+'Hz'} ~ ${maxHz>=1000?maxHz/1000+'kHz':maxHz+'Hz'}</span> (${heard.length}/${FREQ_LIST.length}개)<br>`+
+    `가장 높게 들린 음: <span>${maxHz>=1000?maxHz/1000+'kHz':maxHz+'Hz'}</span><br>`+
+    `예상 청력 연령대: <span>${ageStr}</span>`;
+}
+
+function resetHearing(){ hearingState={}; buildHearingGrid(); document.getElementById('hearingSummary').classList.remove('show'); }
+buildHearingGrid();
+</script>
+</body>
+</html>
